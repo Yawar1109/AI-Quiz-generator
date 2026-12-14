@@ -9,7 +9,9 @@ load_dotenv()
 
 st.set_page_config(page_title="AI Quiz Generator", page_icon="🧠", layout="centered")
 st.title("AI Quiz Generator")
-st.caption("Powered by Groq API (Free Tier)")
+st.caption("Powered by Groq API (Free Tier) · Model: openai/gpt-oss-120b")
+
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 # Sidebar configuration
 with st.sidebar:
@@ -23,21 +25,24 @@ with st.sidebar:
     model = st.selectbox(
         "Model",
         options=[
+            DEFAULT_MODEL,
             "openai/gpt-oss-20b",
-            "qwen/qwen3.8-27b",
             "llama-3.3-70b-versatile",
         ],
         index=0,
-        help="Available Groq models (free-tier rate limits apply)",
+        help="Default is openai/gpt-oss-120b (free-tier rate limits apply)",
     )
     num_questions = st.slider("Number of Questions", min_value=3, max_value=10, value=5)
     difficulty = st.selectbox("Difficulty", ["Easy", "Medium", "Hard"], index=1)
 
-topic = st.text_input("Enter a quiz topic", placeholder="e.g., Python Lists, World History, Machine Learning")
+topic = st.text_input(
+    "Enter a quiz topic",
+    placeholder="e.g., Python Lists, Machine Learning, World History",
+)
 
 
 def extract_json_array(text: str) -> list:
-    """Parse a JSON list from model output, even if wrapped in markdown fences."""
+    """Parse a JSON array from model output, even if wrapped in markdown fences."""
     cleaned = re.sub(r"```(?:json)?\s*|\s*```", "", text.strip())
     match = re.search(r"\[.*\]", cleaned, re.DOTALL)
     payload = match.group(0) if match else cleaned
@@ -85,7 +90,7 @@ if st.button("Generate Quiz", type="primary"):
     elif not topic.strip():
         st.error("Please enter a quiz topic.")
     else:
-        with st.spinner("Generating your quiz..."):
+        with st.spinner(f"Generating quiz with {model}..."):
             try:
                 groq_client = Groq(api_key=api_key.strip())
                 st.session_state.quiz_data = generate_quiz(
